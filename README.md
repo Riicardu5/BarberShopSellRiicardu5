@@ -1,91 +1,106 @@
-# Navalha & Estilo — Site de Barbearia
+# Site de Barbearia (demonstrativo) — Neon + Netlify
 
-Site completo de barbearia feito só com **HTML, CSS e JavaScript vanilla**
-(sem build, sem dependências): página institucional + agendamento online em
-etapas + agenda local.
+Site demonstrativo de portfólio pra vender a barbearias: página da loja,
+agendamento online de verdade, **login só do dono**, agenda, edição de
+serviços/preços/barbeiros e **faturamento por dia/semana/mês**.
+Pagamento está **preparado e desligado** (`payment_enabled = false`).
 
-> ⚠️ O conteúdo ("Navalha & Estilo", preços, barbeiros, endereço etc.) é
-> **de exemplo**, feito para ser trocado pelos dados reais da barbearia.
+Conteúdo de exemplo: "Navalha & Estilo". Quando fechar um cliente, troca os
+dados na área do dono (ou cria outra loja no banco) e liga o pagamento com as
+credenciais dele.
 
-## Como rodar
+## Arquitetura
 
-**Opção 1 — direto no navegador:** abra o arquivo `index.html` com dois
-cliques. Funciona, mas alguns navegadores tratam `localStorage` de arquivos
-locais de forma separada por arquivo.
+```
+Navegador ── index.html / styles.css / app.js   (Netlify, estático)
+                 │  fetch /api/*
+                 ▼
+        netlify/functions/api.mjs               (Netlify Functions)
+                 │  @neondatabase/serverless
+                 ▼
+        Neon Postgres (DATABASE_URL só em env)
+```
 
-**Opção 2 — servidor local (recomendado):** na pasta do projeto, rode um
-destes comandos e abra o endereço indicado no navegador:
+- **Público (sem login):** ver loja/serviços/barbeiros, horários livres,
+  agendar. Conflito de horário é barrado no banco por uma constraint de
+  exclusão — dois clientes no mesmo horário com o mesmo barbeiro não passam,
+  nem clicando no mesmo segundo.
+- **Dono (login):** agenda (confirmar/concluir/cancelar), faturamento,
+  editar loja/serviços/preços/barbeiros. Senha com hash scrypt, sessão em
+  cookie `httpOnly + Secure + SameSite=Lax`, token guardado com hash no banco.
+- **Multi-loja:** tudo tem `shop_id`; o site aponta pra loja pelo slug
+  (`?loja=slug` ou env `SHOP_SLUG`). Dá pra rodar vários demonstrativos no
+  mesmo banco e exportar só os dados de um cliente quando fechar.
+
+## Passo a passo pra colocar no ar (grátis)
+
+### 1. Neon (banco)
+
+1. Crie conta em <https://neon.tech> e um projeto (região São Paulo, se tiver).
+2. No projeto, abra **SQL Editor**, cole o conteúdo de
+   [`db/schema.sql`](db/schema.sql) inteiro e rode. Ele cria as tabelas e o
+   seed da loja demo. Pode rodar de novo sem apagar nada.
+3. Em **Connect**, copie a connection string **pooled** (a que tem `-pooler`
+   no host). Ela é **secreta** — quem tem ela tem o banco inteiro.
+
+### 2. Netlify (site + API)
+
+1. Suba este repositório no GitHub e conecte no Netlify
+   (**Add new site → Import an existing project**), ou arraste a pasta no
+   deploy manual. O `netlify.toml` já configura publish e functions.
+2. Em **Site settings → Environment variables**, cadastre:
+   - `DATABASE_URL` = connection string do Neon (passo 1.3)
+   - `SETUP_TOKEN` = um texto longo e secreto inventado por você
+   - `SHOP_SLUG` = `navalha-estilo` (opcional)
+3. Faça o deploy. O site abre no domínio `*.netlify.app` que o Netlify der.
+
+### 3. Criar o login do dono
+
+1. Abra o site, vá em **Área do dono**. Na primeira vez aparece o formulário
+   "Criar login do dono".
+2. Preencha nome, e-mail, senha (mín. 8 caracteres) e o mesmo `SETUP_TOKEN`
+   que você cadastrou no Netlify.
+3. Pronto: o cadastro fecha sozinho depois do primeiro dono. Se quiser,
+   apague/rotacione o `SETUP_TOKEN` no Netlify depois disso.
+
+### Rodar local (opcional)
 
 ```bash
-# Python 3
-python3 -m http.server 8000
-# depois abra http://localhost:8000
-
-# ou, com Node
-npx serve .
+npm install
+cp .env.example .env   # preencha DATABASE_URL e SETUP_TOKEN
+npx netlify dev        # sobe site + functions em localhost
+npm test               # testes da lógica pura (sem banco)
 ```
 
-## Como editar os dados da barbearia
+## Limites do gratuito (conferido em dez/2026)
 
-Tudo fica no objeto **`CONFIG`** no topo do arquivo **`app.js`**:
+- **Neon Free:** 100 projetos, 1 GB de banco por projeto, sem cartão. O
+  compute dorme após 5 min parado e **acorda sozinho** na próxima consulta
+  (menos de 1s) — não pausa igual ao Supabase. Se estourar a cota mensal de
+  compute/egress, suspende até o mês seguinte em vez de cobrar.
+- **Netlify Free:** hospedagem estática e functions com cota mensal generosa
+  pra um demonstrativo de pouco acesso; estourar a cota pausa o site até o
+  ciclo seguinte, sem cobrança surpresa (sem cartão cadastrado).
+- Pra um cliente real com movimento, o caminho é subir o plano do Neon/
+  Netlify ou migrar o banco dele pra uma conta própria.
 
-| Campo | O que é |
-|---|---|
-| `shopName` | Nome da barbearia (aparece no site inteiro) |
-| `address` | Endereço (use `\n` para quebrar a linha) |
-| `whatsapp` / `whatsappDisplay` | WhatsApp da loja: só dígitos com DDI+DDD / versão para exibição |
-| `instagram` / `instagramUrl` | @ e link do Instagram |
-| `openingHours` | Horários por dia da semana (`0` = domingo … `6` = sábado; `null` = fechado) |
-| `services` | Lista de serviços: `id`, `name`, `description`, `price` (reais) e `durationMinutes` |
-| `barbers` | Lista de barbeiros: `id`, `name`, `specialty` e `bio` |
-| `bookingDaysAhead` | Quantos dias à frente aparecem no agendamento |
-| `slotIntervalMinutes` | Intervalo entre horários oferecidos |
-| `leadTimeMinutes` | Antecedência mínima para agendar no mesmo dia |
+## Pagamento (preparado, desligado)
 
-Salve o arquivo e recarregue a página — serviços, barbeiros, preços e
-horários do site inteiro são montados a partir do `CONFIG`.
+Hoje `shops.payment_enabled = false`: nada de pagamento aparece pro cliente.
+A tabela `payments` e a rota `POST /api/payments/webhook` já existem como
+estrutura. Pra ligar Pix (ex.: Mercado Pago) num cliente fechado:
 
-## Como funciona o agendamento
+1. Criar a conta do provedor **no nome do cliente** e gerar as credenciais dele.
+2. Guardar as chaves **só em env do Netlify** (nunca no código/front).
+3. Implementar na function: criar cobrança (sinal ou valor total) ao agendar,
+   webhook validando a assinatura do provedor, gravar em `payments` e marcar
+   o agendamento como confirmado/pago.
+4. `UPDATE shops SET payment_enabled = true WHERE slug = '...';`
 
-1. **Serviço** → 2. **Barbeiro** (ou "qualquer barbeiro") →
-   3. **Dia e horário** → 4. **Nome e WhatsApp** → confirmação.
+## Segurança — o que nunca fazer
 
-- Domingo (e qualquer dia com `null` em `openingHours`) não aparece.
-- Horários que **conflitam** com um agendamento existente do mesmo barbeiro
-  (considerando a duração do serviço) somem da lista. Cancelar um
-  agendamento libera o horário de novo.
-- Com "qualquer barbeiro", o horário só some quando **todos** estão
-  ocupados, e o sistema atribui o primeiro barbeiro livre.
-
-## Agenda local (sem backend)
-
-Os agendamentos ficam salvos no **`localStorage` do navegador** de quem
-acessou a página (chave `navalha-estilo:appointments:v1`). Na seção
-**Agenda** dá para filtrar (próximos / hoje / todos), **confirmar**,
-**concluir**, **cancelar** e chamar o cliente no WhatsApp.
-
-⚠️ **Limitação importante:** como não há servidor/banco de dados, cada
-navegador tem sua própria agenda. Um cliente agendando do celular dele não
-aparece no computador da barbearia, e limpar os dados do navegador apaga os
-agendamentos. Para uso real com vários clientes, o próximo passo é ligar um
-backend (ex.: uma API com banco de dados) e trocar as funções
-`loadAppointments`/`saveAppointments` em `app.js` por chamadas a essa API —
-a lógica de conflito de horários já está separada e reaproveitável.
-
-## Estrutura
-
-```
-.
-├── index.html   # estrutura da página
-├── styles.css   # visual (tema escuro, responsivo)
-├── app.js       # CONFIG + lógica de agendamento/agenda
-└── README.md    # este arquivo
-```
-
-Sem imagens externas: o visual usa só CSS, gradientes e SVG inline.
-
-## Acessibilidade
-
-Labels nos campos, foco visível, contraste alto, navegação por teclado nas
-etapas (botões com `aria-pressed`), link "pular para o conteúdo" e layout
-responsivo para celular.
+- **Nunca** colar a `DATABASE_URL` no front, no GitHub ou em print. Ela só
+  vive em env do Netlify (e no seu `.env` local, que o `.gitignore` cobre).
+- Não compartilhar o `SETUP_TOKEN` depois de criar o dono.
+- Preço do agendamento é gravado no ato (`price_cents`): mudar preço depois
+  não altera faturamento antigo.

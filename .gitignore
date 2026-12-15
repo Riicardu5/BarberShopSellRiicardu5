@@ -1,3 +1,13 @@
+# Segredos — nunca commitar
+.env
+.env.*
+!.env.example
+
+# Dependências / builds
+node_modules/
+dist/
+.netlify/
+
 # Sistema operacional
 .DS_Store
 Thumbs.db
@@ -6,7 +16,3 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-
-# Dependências / builds (o projeto não usa, mas por garantia)
-node_modules/
-dist/

@@ -688,3 +688,29 @@ code {
   html { scroll-behavior: auto; }
   .btn, .skip-link { transition: none; }
 }
+
+/* ---------- Área do dono ---------- */
+.owner-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.owner-card .btn { margin-top: 1rem; }
+.owner-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+  margin: 1rem 0 1.25rem;
+}
+.agenda-filter input[type="date"] {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 0.55rem 0.8rem;
+}
+.date-option[disabled] { opacity: 0.45; cursor: not-allowed; }

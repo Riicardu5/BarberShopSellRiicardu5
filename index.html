@@ -32,7 +32,7 @@
         <a href="#barbeiros">Barbeiros</a>
         <a href="#sobre">Sobre</a>
         <a href="#visita">Visita</a>
-        <a href="#agenda">Agenda</a>
+        <a href="#dono">Área do dono</a>
         <a class="btn btn-small" href="#agendar">Agendar horário</a>
       </nav>
     </div>
@@ -86,7 +86,7 @@
         <div class="section-head">
           <p class="eyebrow">Tabela de serviços</p>
           <h2>Serviços e preços</h2>
-          <p>Preços de exemplo — edite tudo no objeto <code>CONFIG</code> em <code>app.js</code>.</p>
+          <p>Preços e serviços vindos do banco de dados — o dono edita na área dele, com login.</p>
         </div>
         <div class="cards-grid" id="services-grid"></div>
       </div>
@@ -238,49 +238,164 @@
             <h3>Contato</h3>
             <p>WhatsApp: <a id="shop-whatsapp" href="#" target="_blank" rel="noopener">(11) 90000-0000</a></p>
             <p>Instagram: <a id="shop-instagram" href="#" target="_blank" rel="noopener">@navalha.estilo</a></p>
-            <p class="panel-hint">Dados de exemplo — troque pelos reais no <code>CONFIG</code>.</p>
+            <p class="panel-hint">Site demonstrativo — dados de exemplo.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- AGENDA LOCAL -->
-    <section class="section section-alt" id="agenda">
+    <!-- ÁREA DO DONO -->
+    <section class="section section-alt" id="dono">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">Área da barbearia</p>
-          <h2>Agenda (neste navegador)</h2>
-          <p>
-            Os agendamentos feitos nesta página ficam salvos no navegador
-            (localStorage), sem backend. Confirme, conclua ou cancele por aqui
-            e chame o cliente no WhatsApp com um toque.
-          </p>
+          <p class="eyebrow">Só o dono entra</p>
+          <h2>Área do dono</h2>
+          <p>Agenda, preços, serviços e faturamento ficam atrás de login. Cliente agenda sem conta e não mexe em nada da loja.</p>
         </div>
 
-        <div class="agenda-toolbar">
-          <div class="agenda-stats" id="agenda-stats" aria-live="polite"></div>
-          <label class="agenda-filter">
-            <span>Mostrar</span>
-            <select id="agenda-filter">
-              <option value="upcoming">Próximos</option>
-              <option value="today">Hoje</option>
-              <option value="all">Todos</option>
-            </select>
-          </label>
+        <div class="owner-card" id="owner-auth">
+          <form id="owner-login-form" novalidate>
+            <h3>Entrar</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="login-email">E-mail do dono</label>
+                <input id="login-email" type="email" autocomplete="username" required />
+              </div>
+              <div class="field">
+                <label for="login-password">Senha</label>
+                <input id="login-password" type="password" autocomplete="current-password" required />
+              </div>
+            </div>
+            <p class="booking-error" id="login-error" role="alert" hidden></p>
+            <button class="btn" type="submit">Entrar</button>
+          </form>
+
+          <form id="owner-setup-form" hidden novalidate>
+            <h3>Criar login do dono (primeira vez)</h3>
+            <p class="panel-hint">Este cadastro só funciona com o token de configuração e fecha depois que o primeiro dono é criado.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="setup-name">Seu nome</label>
+                <input id="setup-name" type="text" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="setup-email">E-mail</label>
+                <input id="setup-email" type="email" autocomplete="username" required />
+              </div>
+              <div class="field">
+                <label for="setup-password">Senha (mín. 8 caracteres)</label>
+                <input id="setup-password" type="password" autocomplete="new-password" required />
+              </div>
+              <div class="field">
+                <label for="setup-token">Token de configuração</label>
+                <input id="setup-token" type="password" autocomplete="off" required />
+              </div>
+            </div>
+            <p class="booking-error" id="setup-error" role="alert" hidden></p>
+            <button class="btn" type="submit">Criar login do dono</button>
+          </form>
         </div>
 
-        <div class="agenda-list" id="agenda-list"></div>
-        <p class="empty-note" id="agenda-empty" hidden>
-          Nenhum agendamento por aqui ainda. Faça uma reserva no formulário
-          acima e ela aparece nesta lista.
-        </p>
+        <div id="owner-panel" hidden>
+          <div class="agenda-toolbar">
+            <p class="panel-hint" id="owner-who"></p>
+            <button class="btn btn-ghost btn-small" type="button" id="owner-logout">Sair</button>
+          </div>
+
+          <div class="owner-tabs" role="tablist" aria-label="Painel do dono">
+            <button class="btn btn-small" type="button" data-owner-tab="agenda">Agenda</button>
+            <button class="btn btn-ghost btn-small" type="button" data-owner-tab="faturamento">Faturamento</button>
+            <button class="btn btn-ghost btn-small" type="button" data-owner-tab="gerenciar">Gerenciar loja</button>
+          </div>
+
+          <div data-owner-pane="agenda">
+            <div class="agenda-toolbar">
+              <div class="agenda-stats" id="agenda-stats" aria-live="polite"></div>
+              <label class="agenda-filter">
+                <span>Mostrar</span>
+                <select id="agenda-filter">
+                  <option value="upcoming">Próximos</option>
+                  <option value="today">Hoje</option>
+                  <option value="all">Todos</option>
+                </select>
+              </label>
+            </div>
+            <div class="agenda-list" id="agenda-list"></div>
+            <p class="empty-note" id="agenda-empty" hidden>Nenhum agendamento por aqui ainda.</p>
+          </div>
+
+          <div data-owner-pane="faturamento" hidden>
+            <div class="owner-tabs" aria-label="Período do faturamento">
+              <button class="btn btn-ghost btn-small" type="button" data-revenue-period="day">Dia</button>
+              <button class="btn btn-ghost btn-small" type="button" data-revenue-period="week">Semana</button>
+              <button class="btn btn-small" type="button" data-revenue-period="month">Mês</button>
+              <label class="agenda-filter">
+                <span>Data de referência</span>
+                <input type="date" id="revenue-date" />
+              </label>
+            </div>
+            <div class="agenda-stats" id="revenue-stats" aria-live="polite"></div>
+            <div class="visit-grid">
+              <article class="info-card">
+                <h3>Por barbeiro</h3>
+                <ul class="hours-list" id="revenue-by-barber"></ul>
+              </article>
+              <article class="info-card">
+                <h3>Por serviço</h3>
+                <ul class="hours-list" id="revenue-by-service"></ul>
+              </article>
+            </div>
+            <p class="panel-hint">Conta só agendamentos concluídos, pelo preço gravado no ato da reserva.</p>
+          </div>
+
+          <div data-owner-pane="gerenciar" hidden>
+            <form id="shop-form" class="owner-card" novalidate>
+              <h3>Dados da loja</h3>
+              <div class="form-grid">
+                <div class="field"><label for="shop-name">Nome</label><input id="shop-name" type="text" required /></div>
+                <div class="field"><label for="shop-address">Endereço</label><input id="shop-address" type="text" /></div>
+                <div class="field"><label for="shop-whatsapp-input">WhatsApp (com DDD)</label><input id="shop-whatsapp-input" type="tel" /></div>
+                <div class="field"><label for="shop-instagram-input">Instagram</label><input id="shop-instagram-input" type="text" /></div>
+              </div>
+              <div id="shop-hours-editor"></div>
+              <p class="booking-error" id="shop-error" role="alert" hidden></p>
+              <button class="btn" type="submit">Salvar dados da loja</button>
+            </form>
+
+            <div class="owner-card">
+              <h3>Serviços</h3>
+              <div id="owner-services"></div>
+              <form id="service-form" novalidate>
+                <div class="form-grid">
+                  <div class="field"><label for="service-name">Novo serviço</label><input id="service-name" type="text" required /></div>
+                  <div class="field"><label for="service-price">Preço (R$)</label><input id="service-price" type="number" min="0" step="0.01" required /></div>
+                  <div class="field"><label for="service-duration">Duração (min)</label><input id="service-duration" type="number" min="5" max="480" step="5" required /></div>
+                  <div class="field"><label for="service-description">Descrição</label><input id="service-description" type="text" /></div>
+                </div>
+                <button class="btn btn-small" type="submit">Adicionar serviço</button>
+              </form>
+            </div>
+
+            <div class="owner-card">
+              <h3>Barbeiros</h3>
+              <div id="owner-barbers"></div>
+              <form id="barber-form" novalidate>
+                <div class="form-grid">
+                  <div class="field"><label for="barber-name">Novo barbeiro</label><input id="barber-name" type="text" required /></div>
+                  <div class="field"><label for="barber-specialty">Especialidade</label><input id="barber-specialty" type="text" /></div>
+                </div>
+                <button class="btn btn-small" type="submit">Adicionar barbeiro</button>
+              </form>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong data-shop-name>Navalha &amp; Estilo</strong> — conteúdo de exemplo, edite em <code>app.js</code>.</p>
+      <p><strong data-shop-name>Navalha &amp; Estilo</strong> — site demonstrativo.</p>
       <p><a href="#agendar">Agendar horário</a> · <a href="#servicos">Serviços</a> · <a href="#visita">Como chegar</a></p>
     </div>
   </footer>
