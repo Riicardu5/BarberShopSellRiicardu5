@@ -249,7 +249,7 @@ code {
 .section { padding-block: 4.2rem; }
 .section-alt { background: var(--bg-soft); border-block: 1px solid var(--border); }
 .section-head { max-width: 42rem; margin-bottom: 2.2rem; }
-.section-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); }
+.section-head h1, .section-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); }
 .section-head p { color: var(--muted); }
 
 .cards-grid {
@@ -714,3 +714,7 @@ code {
   padding: 0.55rem 0.8rem;
 }
 .date-option[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+/* Link discreto pro painel do dono (/admin) */
+.nav-login { font-size: 0.85rem; opacity: 0.75; }
+.main-nav .nav-login { font-weight: 500; }

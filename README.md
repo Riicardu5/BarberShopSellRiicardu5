@@ -12,7 +12,7 @@ credenciais dele.
 ## Arquitetura
 
 ```
-Navegador ── index.html / styles.css / app.js   (Netlify, estático)
+Navegador ── index.html + app.js (público) / admin.html + admin.js (dono, em /admin)
                  │  fetch /api/*
                  ▼
         netlify/functions/api.mjs               (Netlify Functions)
@@ -58,7 +58,7 @@ Navegador ── index.html / styles.css / app.js   (Netlify, estático)
 
 ### 3. Criar o login do dono
 
-1. Abra o site, vá em **Área do dono**. Na primeira vez aparece o formulário
+1. Abra o painel em **`/admin`** (link discreto "Entrar" no site). Na primeira vez aparece o formulário
    "Criar login do dono".
 2. Preencha nome, e-mail, senha (mín. 8 caracteres) e o mesmo `SETUP_TOKEN`
    que você cadastrou no Netlify.

@@ -8,6 +8,12 @@
   to = "/.netlify/functions/api/:splat"
   status = 200
 
+# Painel do dono em página separada: /admin -> admin.html
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
 # Não servir arquivos internos do projeto como página pública
 [[redirects]]
   from = "/db/*"
