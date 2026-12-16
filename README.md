@@ -36,7 +36,9 @@ Navegador ── index.html / styles.css / app.js   (Netlify, estático)
 
 ### 1. Neon (banco)
 
-1. Crie conta em <https://neon.tech> e um projeto (região São Paulo, se tiver).
+1. Crie conta em <https://neon.tech> e um projeto na região **São Paulo
+   (`aws-sa-east-1`)** — ela existe no gratuito e a região **não dá pra
+   trocar depois** de criar o projeto.
 2. No projeto, abra **SQL Editor**, cole o conteúdo de
    [`db/schema.sql`](db/schema.sql) inteiro e rode. Ele cria as tabelas e o
    seed da loja demo. Pode rodar de novo sem apagar nada.
@@ -78,9 +80,17 @@ npm test               # testes da lógica pura (sem banco)
   compute dorme após 5 min parado e **acorda sozinho** na próxima consulta
   (menos de 1s) — não pausa igual ao Supabase. Se estourar a cota mensal de
   compute/egress, suspende até o mês seguinte em vez de cobrar.
-- **Netlify Free:** hospedagem estática e functions com cota mensal generosa
-  pra um demonstrativo de pouco acesso; estourar a cota pausa o site até o
-  ciclo seguinte, sem cobrança surpresa (sem cartão cadastrado).
+- **Netlify Free (contas novas, plano por créditos):** 300 créditos/mês
+  compartilhados entre **todos** os sites da conta, com limite duro e sem
+  cobrança surpresa. O gargalo não é visita (este site tem ~61 KB de
+  HTML/CSS/JS, então mil visitas gastam poucos créditos de banda/requests):
+  é **deploy de produção, que custa 15 créditos cada** — ou seja, no máximo
+  ~20 por mês somando todos os demonstrativos, e se os créditos acabarem,
+  todos os sites da conta pausam até o ciclo seguinte. **Deploy Preview e
+  branch deploy custam 0**: teste tudo em preview/branch e só publique em
+  produção quando estiver pronto, agrupando mudanças em vez de subir a cada
+  ajuste. Com barbearia + lanchonete + portfólio, 1 deploy de produção por
+  semana em cada um já consome ~240 dos 300 créditos.
 - Pra um cliente real com movimento, o caminho é subir o plano do Neon/
   Netlify ou migrar o banco dele pra uma conta própria.
 
