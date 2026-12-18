@@ -236,6 +236,7 @@ async function handleLogin(sql, body) {
 const apptOut = (r) => ({
   id: r.id, customerName: r.customer_name, customerPhone: r.customer_phone,
   notes: r.notes, startsAt: r.starts_at, endsAt: r.ends_at, status: r.status,
+  completedAt: r.completed_at ?? null,
   priceCents: r.price_cents, serviceName: r.service_name, barberName: r.barber_name,
 });
 
@@ -272,12 +273,14 @@ async function ownerRevenue(sql, owner, url) {
     ? url.searchParams.get('date') : dateStrInZone();
   let range;
   try { range = periodRange(period, anchor); } catch { return fail(400, 'Período inválido.'); }
+  // Faturamento conta pela data da conclusão (quando o dinheiro entrou),
+  // não pela data agendada — concluir hoje um horário de amanhã entra hoje.
   const rows = await sql`
     SELECT a.price_cents, b.name AS barber_name, s.name AS service_name
     FROM appointments a JOIN barbers b ON b.id = a.barber_id JOIN services s ON s.id = a.service_id
     WHERE a.shop_id = ${owner.shop_id} AND a.status = 'completed'
-      AND a.starts_at >= (${range.start}::timestamp AT TIME ZONE ${TIME_ZONE})
-      AND a.starts_at < (${range.end}::timestamp AT TIME ZONE ${TIME_ZONE})`;
+      AND COALESCE(a.completed_at, a.starts_at) >= (${range.start}::timestamp AT TIME ZONE ${TIME_ZONE})
+      AND COALESCE(a.completed_at, a.starts_at) < (${range.end}::timestamp AT TIME ZONE ${TIME_ZONE})`;
   return json({ period, range, ...summarizeRevenue(rows) });
 }
 
@@ -399,7 +402,10 @@ export default async function handler(req) {
         if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) return fail(400, 'Status inválido.');
         try {
           const rows = await sql`
-            UPDATE appointments SET status = ${status}
+            UPDATE appointments SET status = ${status},
+              completed_at = CASE WHEN ${status}::text = 'completed'
+                                  THEN COALESCE(completed_at, now())
+                                  ELSE NULL END
             WHERE id = ${apptMatch[1]} AND shop_id = ${owner.shop_id} RETURNING id`;
           return rows.length ? json({ ok: true }) : fail(404, 'Agendamento não encontrado.');
         } catch (err) {

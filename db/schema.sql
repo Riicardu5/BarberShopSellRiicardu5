@@ -79,12 +79,28 @@ CREATE TABLE IF NOT EXISTS appointments (
   -- preço cobrado gravado no ato: faturamento não muda se o preço mudar depois
   price_cents     integer NOT NULL CHECK (price_cents >= 0),
   ip_hash         text,
+  -- quando o dono concluiu: é essa data que conta no faturamento
+  completed_at    timestamptz,
   created_at      timestamptz NOT NULL DEFAULT now(),
   CHECK (ends_at > starts_at)
 );
 CREATE INDEX IF NOT EXISTS appointments_shop_time_idx ON appointments(shop_id, starts_at);
 CREATE INDEX IF NOT EXISTS appointments_barber_time_idx ON appointments(barber_id, starts_at);
 CREATE INDEX IF NOT EXISTS appointments_phone_created_idx ON appointments(customer_phone, created_at);
+
+-- ============================================================
+-- Migração: completed_at (faturamento pela data da conclusão)
+-- Idempotente e sem apagar dados: pode rodar de novo no Neon
+-- (SQL Editor -> colar este bloco ou o arquivo inteiro -> Run).
+-- Agendamentos já concluídos sem completed_at (ex.: teste feito
+-- antes desta coluna existir) recebem now() e passam a contar
+-- no faturamento do dia em que a migração rodar.
+-- ============================================================
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS completed_at timestamptz;
+UPDATE appointments SET completed_at = now()
+WHERE status = 'completed' AND completed_at IS NULL;
+CREATE INDEX IF NOT EXISTS appointments_completed_idx
+  ON appointments(shop_id, completed_at) WHERE status = 'completed';
 
 -- Anti-sobreposição no banco: mesmo barbeiro, intervalos que se cruzam,
 -- ignorando cancelados. Encostar no fim (fim == início do outro) é permitido.
